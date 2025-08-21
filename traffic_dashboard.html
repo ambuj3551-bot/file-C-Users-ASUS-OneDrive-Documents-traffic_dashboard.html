@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Traffic Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#f4f4f9; }
+    header { background:#111; color:white; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:20px; }
+    header button { padding:8px 15px; border:none; background:#ff4b4b; color:white; border-radius:6px; cursor:pointer; }
+
+    .container { padding:20px; }
+    .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:15px; margin-bottom:20px; }
+    .card { background:white; padding:15px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+    .card h3 { margin:0; font-size:14px; color:#555; }
+    .card p { font-size:20px; margin-top:5px; font-weight:bold; }
+
+    #map { height:400px; border-radius:10px; margin-bottom:20px; }
+
+    .alerts { background:white; padding:15px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+    .alerts h2 { margin-top:0; font-size:16px; }
+    .alert { background:#ffecec; border-left:5px solid #ff4b4b; padding:10px; margin:8px 0; border-radius:5px; }
+    .alert small { color:#666; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚦 Smart Traffic Dashboard</h1>
+    <button>Officer Login</button>
+  </header>
+
+  <div class="container">
+    <!-- Stats -->
+    <div class="stats">
+      <div class="card"><h3>Total Vehicles</h3><p id="totalVehicles">0</p></div>
+      <div class="card"><h3>Active Sensors</h3><p>15</p></div>
+      <div class="card"><h3>Active Alerts</h3><p id="alertCount">0</p></div>
+      <div class="card"><h3>AI Risk</h3><p id="aiRisk">Low</p></div>
+    </div>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Alerts -->
+    <div class="alerts">
+      <h2>⚠️ Alerts</h2>
+      <div id="alertsList"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Traffic booth data
+    const trafficData = [
+      { id:1, junction:"Booth A", vehicles:120, status:"Congested", coords:[28.6139,77.2090], lastUpdate:"10:45 AM" },
+      { id:2, junction:"Booth B", vehicles:60, status:"Moderate", coords:[28.7041,77.1025], lastUpdate:"10:50 AM" },
+      { id:3, junction:"Booth C", vehicles:25, status:"Clear", coords:[28.5355,77.3910], lastUpdate:"10:52 AM" }
+    ];
+
+    const alerts = [
+      { id:1, location:"Booth A", message:"Heavy congestion detected", time:"10:45 AM" },
+      { id:2, location:"Booth B", message:"Moderate traffic", time:"10:50 AM" }
+    ];
+
+    // AI Prediction
+    function aiPredict(vehicles){
+      if(vehicles>100) return "High";
+      if(vehicles>50) return "Moderate";
+      return "Low";
+    }
+
+    // Stats
+    const totalVehicles = trafficData.reduce((s,r)=>s+r.vehicles,0);
+    document.getElementById("totalVehicles").textContent = totalVehicles;
+    document.getElementById("alertCount").textContent = alerts.length;
+    document.getElementById("aiRisk").textContent = aiPredict(totalVehicles);
+
+    // Map
+    const map = L.map("map").setView([28.6139,77.2090],10);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:"&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    trafficData.forEach(b=>{
+      const color = b.status==="Congested"?"red":b.status==="Moderate"?"orange":"green";
+      L.circleMarker(b.coords,{radius:10,color:color,fillColor:color,fillOpacity:0.7})
+        .addTo(map)
+        .bindPopup(`<b>${b.junction}</b><br>Vehicles: ${b.vehicles}<br>Status: ${b.status}<br>AI: ${aiPredict(b.vehicles)}`);
+    });
+
+    // Alerts
+    const alertsList=document.getElementById("alertsList");
+    alerts.forEach(a=>{
+      const div=document.createElement("div");
+      div.className="alert";
+      div.innerHTML=`<b>${a.location}</b>: ${a.message} <br><small>${a.time}</small>`;
+      alertsList.appendChild(div);
+    });
+  </script>
+</body>
+</html>
